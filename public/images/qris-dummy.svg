@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 400" width="320" height="400">
+  <defs>
+    <style>
+      .bg { fill: #ffffff; }
+      .border { fill: none; stroke: #e2e8f0; stroke-width: 2; rx: 16; }
+      .qris-header { fill: #c5221f; }
+      .qris-text { fill: #ffffff; font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-weight: 800; font-size: 18px; letter-spacing: 2px; }
+      .merchant-name { fill: #0f172a; font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-weight: 700; font-size: 14px; text-anchor: middle; }
+      .merchant-nmid { fill: #64748b; font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-size: 11px; text-anchor: middle; }
+      .instruction { fill: #475569; font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-size: 11px; text-anchor: middle; }
+    </style>
+  </defs>
+
+  <!-- Background Card -->
+  <rect class="bg" width="320" height="400" rx="16" />
+  <rect class="border" x="1" y="1" width="318" height="398" rx="15" />
+
+  <!-- QRIS Banner Header -->
+  <path class="qris-header" d="M 0 16 Q 0 0 16 0 L 304 0 Q 320 0 320 16 L 320 52 L 0 52 Z" />
+  <text x="160" y="34" class="qris-text" text-anchor="middle">QRIS</text>
+  <text x="160" y="46" fill="#fecaca" font-family="Arial, sans-serif" font-size="8px" text-anchor="middle" font-weight="600">PEMBAYARAN DIGITAL NASIONAL</text>
+
+  <!-- Merchant Info -->
+  <text x="160" y="80" class="merchant-name">PT KEBUN SAYUR SURABAYA</text>
+  <text x="160" y="96" class="merchant-nmid">NMID: ID1020261110001</text>
+
+  <!-- QR Code Frame & Realistic Pattern Mockup -->
+  <rect x="50" y="115" width="220" height="220" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" rx="12" />
+
+  <!-- QR Eye Top-Left -->
+  <rect x="70" y="135" width="45" height="45" fill="#0f172a" rx="6" />
+  <rect x="78" y="143" width="29" height="29" fill="#ffffff" rx="3" />
+  <rect x="85" y="150" width="15" height="15" fill="#0f172a" rx="2" />
+
+  <!-- QR Eye Top-Right -->
+  <rect x="205" y="135" width="45" height="45" fill="#0f172a" rx="6" />
+  <rect x="213" y="143" width="29" height="29" fill="#ffffff" rx="3" />
+  <rect x="220" y="150" width="15" height="15" fill="#0f172a" rx="2" />
+
+  <!-- QR Eye Bottom-Left -->
+  <rect x="70" y="270" width="45" height="45" fill="#0f172a" rx="6" />
+  <rect x="78" y="278" width="29" height="29" fill="#ffffff" rx="3" />
+  <rect x="85" y="285" width="15" height="15" fill="#0f172a" rx="2" />
+
+  <!-- QR Dummy Bits Grid -->
+  <g fill="#0f172a">
+    <rect x="130" y="135" width="10" height="10" />
+    <rect x="145" y="135" width="10" height="20" />
+    <rect x="165" y="135" width="20" height="10" />
+    <rect x="130" y="155" width="20" height="10" />
+    <rect x="160" y="155" width="10" height="15" />
+    <rect x="180" y="150" width="10" height="25" />
+
+    <rect x="130" y="180" width="15" height="15" />
+    <rect x="155" y="175" width="10" height="30" />
+    <rect x="175" y="185" width="25" height="10" />
+    <rect x="70" y="195" width="15" height="10" />
+    <rect x="95" y="190" width="20" height="15" />
+    <rect x="70" y="215" width="10" height="25" />
+    <rect x="90" y="215" width="15" height="10" />
+    <rect x="110" y="210" width="10" height="30" />
+
+    <rect x="205" y="190" width="20" height="10" />
+    <rect x="235" y="190" width="15" height="20" />
+    <rect x="215" y="210" width="15" height="15" />
+    <rect x="235" y="220" width="15" height="20" />
+
+    <!-- Center QRIS small mark -->
+    <rect x="145" y="210" width="30" height="30" fill="#c5221f" rx="4" />
+    <text x="160" y="230" fill="#ffffff" font-family="Arial, sans-serif" font-size="10px" font-weight="900" text-anchor="middle">Q</text>
+
+    <!-- Bottom Bits -->
+    <rect x="130" y="250" width="25" height="10" />
+    <rect x="165" y="245" width="15" height="20" />
+    <rect x="130" y="270" width="10" height="30" />
+    <rect x="150" y="275" width="25" height="10" />
+    <rect x="145" y="295" width="30" height="15" />
+    <rect x="185" y="265" width="20" height="15" />
+    <rect x="185" y="290" width="15" height="20" />
+    <rect x="210" y="255" width="20" height="10" />
+    <rect x="210" y="275" width="15" height="25" />
+    <rect x="235" y="260" width="15" height="30" />
+  </g>
+
+  <!-- Instructions Footer -->
+  <text x="160" y="360" class="instruction">BCA Mobile • GoPay • OVO • DANA • ShopeePay • LinkAja</text>
+  <text x="160" y="378" fill="#94a3b8" font-family="Arial, sans-serif" font-size="10px" text-anchor="middle">Dicetak otomatis oleh Sistem Kasir Kebun Sayur</text>
+</svg>

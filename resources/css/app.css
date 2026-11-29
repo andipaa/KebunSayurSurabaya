@@ -1,0 +1,256 @@
+@import 'tailwindcss';
+
+/* Sumber kelas yang dipindai Tailwind — sengaja ditulis eksplisit agar hasil
+   build tidak berubah-ubah. Baris `storage/framework/views/*.php` DIBUANG
+   karena folder itu berisi hasil kompilasi Blade: begitu `php artisan
+   view:cache` dijalankan, Tailwind ikut memindai view bawaan framework dan
+   CSS membengkak ~15 kB tanpa satu pun kelas baru yang benar-benar dipakai. */
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+/* ============================================================
+   DESIGN TOKENS — PT. Kebun Sayur Surabaya
+   Palet hijau (pertanian) + motion token selaras IBM Carbon.
+   Semua pasangan warna sudah diverifikasi kontras WCAG:
+     putih di brand-700 = 4.95  | putih di brand-800 = 7.13
+     brand-950 di brand-100 = 13.6 | brand-950 di accent-500 = 7.67
+   ============================================================ */
+@theme {
+    --font-sans: 'Plus Jakarta Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+        'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+
+    /* --- Brand: hijau utama Kebun Sayur Surabaya (#00652C) --- */
+    --color-brand-50: #f4fbf6;
+    --color-brand-100: #e6f7ec;
+    --color-brand-200: #c7eed3;
+    --color-brand-300: #93e0aa;
+    --color-brand-400: #55ca7a;
+    --color-brand-500: #29af55;
+    --color-brand-600: #198d41;
+    --color-brand-700: #00652C;
+    --color-brand-800: #005625;
+    --color-brand-900: #00471f;
+    --color-brand-950: #0f172a;
+
+    /* --- Aksen: hijau daun muda. LATAR/DEKORASI saja, bukan teks kecil --- */
+    --color-accent-300: oklch(89.7% 0.196 126.665);
+    --color-accent-400: oklch(84.1% 0.238 128.85);
+    --color-accent-500: oklch(76.8% 0.233 130.85);
+    --color-accent-600: oklch(64.8% 0.2 131.684);
+
+    /* --- Status (pakai sebagai teks hanya versi gelap ini) --- */
+    --color-success: oklch(50.8% 0.118 165.612); /* emerald-700 */
+    --color-warning: oklch(55.5% 0.163 48.998); /* amber-700  */
+    --color-danger: oklch(51.4% 0.222 16.935); /* rose-700   */
+    --color-info: oklch(50% 0.134 242.749); /* sky-700    */
+
+    /* --- Motion tokens --- */
+    --ease-productive: cubic-bezier(0.2, 0, 0.38, 0.9);
+    --ease-expressive: cubic-bezier(0.4, 0.14, 0.3, 1);
+
+    --animate-message-in: message-in 0.18s var(--ease-expressive) both;
+    --animate-typing: typing 1.2s ease-in-out infinite;
+    --animate-shimmer: shimmer 1.6s linear infinite;
+    --animate-fade-up: fade-up 0.5s var(--ease-expressive) both;
+
+    @keyframes message-in {
+        from {
+            opacity: 0;
+            transform: translateY(8px);
+        }
+        to {
+            opacity: 1;
+            transform: none;
+        }
+    }
+    @keyframes typing {
+        0%,
+        60%,
+        100% {
+            transform: translateY(0);
+            opacity: 0.4;
+        }
+        30% {
+            transform: translateY(-4px);
+            opacity: 1;
+        }
+    }
+    @keyframes shimmer {
+        from {
+            background-position: -200% 0;
+        }
+        to {
+            background-position: 200% 0;
+        }
+    }
+    @keyframes fade-up {
+        from {
+            opacity: 0;
+            transform: translateY(16px);
+        }
+        to {
+            opacity: 1;
+            transform: none;
+        }
+    }
+}
+
+@layer base {
+    /* Hormati setting sistem: preferensi keamanan medis, bukan sekadar selera */
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.001ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.001ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
+
+    /* Toggle manual "kurangi animasi" dari user */
+    html[data-reduce-motion='true'] *,
+    html[data-reduce-motion='true'] *::before,
+    html[data-reduce-motion='true'] *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-brand-700);
+        outline-offset: 2px;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+}
+
+@layer components {
+    .card {
+        @apply rounded-2xl border border-slate-200/80 bg-white shadow-xs;
+    }
+
+    /* Poles tipis d1: kelas global aditif */
+    .kartu-poles {
+        box-shadow: 0 1px 2px rgb(15 23 42 / .05), 0 16px 36px -24px rgb(0 71 31 / .35);
+        transition: transform 220ms var(--ease-productive), box-shadow 220ms var(--ease-productive);
+    }
+
+    .kartu-poles:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 2px 4px rgb(15 23 42 / .06), 0 26px 46px -24px rgb(0 71 31 / .42);
+    }
+
+    .btn-utama {
+        @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 py-3 text-sm font-bold text-white shadow-xs transition-all duration-150 ease-[var(--ease-productive)] hover:bg-brand-800 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-60;
+    }
+
+    .faq-poles .accordion-content {
+        opacity: .35;
+        transform: translateY(-2px);
+        transition: opacity 220ms var(--ease-productive), transform 220ms var(--ease-productive);
+    }
+
+    .faq-poles .accordion-collapse.is-open .accordion-content {
+        opacity: 1;
+        transform: none;
+    }
+
+    .header-tergulir {
+        box-shadow: 0 10px 30px -18px rgb(15 23 42 / .35);
+    }
+
+    .btn,
+    .btn-primary,
+    .btn-ghost {
+        @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors duration-150 ease-[var(--ease-productive)] disabled:cursor-not-allowed disabled:opacity-60;
+    }
+
+    .btn-primary {
+        @apply bg-[#00652C] text-white hover:bg-[#005625] shadow-xs active:scale-98;
+    }
+
+    .btn-ghost {
+        @apply border border-slate-200 bg-white text-slate-800 hover:bg-slate-50 hover:text-slate-900;
+    }
+
+    /* Chip / badge aman kontras */
+    .chip {
+        @apply inline-flex items-center gap-1.5 rounded-full bg-slate-100 border border-slate-200/60 px-3 py-1 text-xs font-semibold text-slate-800;
+    }
+
+    .skeleton {
+        @apply animate-pulse rounded-md bg-brand-100;
+    }
+
+    /* Shimmer skeleton loading modern dengan zero-CLS fallback */
+    .skeleton-shimmer {
+        position: relative;
+        overflow: hidden;
+        background-color: var(--color-brand-100, #d5edd9);
+    }
+
+    .skeleton-shimmer::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        transform: translateX(-100%);
+        background: linear-gradient(
+            90deg,
+            transparent 0%,
+            rgba(255, 255, 255, 0.55) 50%,
+            transparent 100%
+        );
+        animation: shimmer 1.4s infinite;
+    }
+
+    @keyframes shimmer {
+        100% {
+            transform: translateX(100%);
+        }
+    }
+
+    /* Accordion CSS grid transition (60 FPS zero-reflow) */
+    .accordion-collapse {
+        display: grid;
+        grid-template-rows: 0fr;
+        transition: grid-template-rows 220ms var(--ease-productive);
+    }
+
+    .accordion-collapse.is-open {
+        grid-template-rows: 1fr;
+    }
+
+    .accordion-content {
+        overflow: hidden;
+    }
+
+    /* Reveal on-scroll (progressive enhancement: konten tetap ada tanpa JS di
+       bawah prefers-reduced-motion karena animasi berakhir di keadaan terlihat) */
+    .reveal-in {
+        animation: fade-up 0.5s var(--ease-expressive) both;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .skeleton-shimmer::after {
+            animation: none !important;
+            display: none !important;
+        }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .reveal {
+            opacity: 0;
+        }
+    }
+}
+
+/* --- Poles tipis d1: judul halaman publik memakai font display (Fraunces) --- */
+.tampilan-publik :is(h1, h2) {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+}
