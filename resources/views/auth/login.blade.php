@@ -1,10 +1,17 @@
+@php
+    $loginLogo = \App\Models\PaymentSetting::current()->logoUrl();
+@endphp
 <!DOCTYPE html>
 <html lang="id" class="h-full">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Masuk — Panel Kebun Sayur Surabaya</title>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23008236' stroke-width='2'><path d='M12 21c0-6 3-10 8-11-1 6-4 9-8 11Z'/><path d='M12 21C8 19 5 16 4 10c5 1 8 5 8 11Z'/></svg>">
+    @if ($loginLogo)
+        <link rel="icon" type="image/png" href="{{ $loginLogo }}">
+    @else
+        <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23008236' stroke-width='2'><path d='M12 21c0-6 3-10 8-11-1 6-4 9-8 11Z'/><path d='M12 21C8 19 5 16 4 10c5 1 8 5 8 11Z'/></svg>">
+    @endif
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600,700,800&display=swap" rel="stylesheet">
     <link href="https://fonts.bunny.net/css?family=fraunces:500,600,700&display=swap" rel="stylesheet">
@@ -29,12 +36,16 @@
             {{-- Top Branding Header --}}
             <div class="relative z-10 flex items-center justify-between">
                 <a href="{{ route('landing') }}" class="inline-flex items-center gap-3 group">
-                    <span class="grid size-11 place-items-center rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 text-white shadow-md group-hover:scale-105 transition-transform">
-                        <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M12 21c0-6 3-10 8-11-1 6-4 9-8 11Z" />
-                            <path d="M12 21C8 19 5 16 4 10c5 1 8 5 8 11Z" />
-                        </svg>
-                    </span>
+                    @if ($loginLogo)
+                        <img src="{{ $loginLogo }}" alt="Logo" class="size-11 shrink-0 rounded-2xl object-contain bg-white/90 p-1.5 shadow-md group-hover:scale-105 transition-transform">
+                    @else
+                        <span class="grid size-11 place-items-center rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 text-white shadow-md group-hover:scale-105 transition-transform">
+                            <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 21c0-6 3-10 8-11-1 6-4 9-8 11Z" />
+                                <path d="M12 21C8 19 5 16 4 10c5 1 8 5 8 11Z" />
+                            </svg>
+                        </span>
+                    @endif
                     <div>
                         <span class="block text-lg font-extrabold tracking-tight text-white leading-tight">Kebun Sayur</span>
                         <span class="block text-xs font-medium text-brand-200/80">Surabaya Hidroponik</span>
@@ -107,12 +118,16 @@
             {{-- Mobile Only Top Bar --}}
             <div class="flex items-center justify-between lg:hidden mb-6">
                 <a href="{{ route('landing') }}" class="inline-flex items-center gap-2.5">
-                    <span class="grid size-9 place-items-center rounded-xl bg-brand-700 text-white shadow-xs">
-                        <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M12 21c0-6 3-10 8-11-1 6-4 9-8 11Z" />
-                            <path d="M12 21C8 19 5 16 4 10c5 1 8 5 8 11Z" />
-                        </svg>
-                    </span>
+                    @if ($loginLogo)
+                        <img src="{{ $loginLogo }}" alt="Logo" class="size-9 shrink-0 rounded-xl object-contain bg-white border border-brand-200 p-1 shadow-xs">
+                    @else
+                        <span class="grid size-9 place-items-center rounded-xl bg-brand-700 text-white shadow-xs">
+                            <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 21c0-6 3-10 8-11-1 6-4 9-8 11Z" />
+                                <path d="M12 21C8 19 5 16 4 10c5 1 8 5 8 11Z" />
+                            </svg>
+                        </span>
+                    @endif
                     <span class="font-extrabold text-sm text-brand-950">Kebun Sayur</span>
                 </a>
 

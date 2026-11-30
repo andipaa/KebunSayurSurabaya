@@ -85,4 +85,30 @@ class PaymentSettingTest extends TestCase
         $this->assertNotNull($setting->company_profile_pdf);
         $this->assertStringContainsString('/storage/documents/', $setting->companyProfileUrl());
     }
+
+    public function test_cashier_can_upload_custom_brand_logo(): void
+    {
+        Storage::fake('public');
+
+        $kasir = User::factory()->create([
+            'role' => 'kasir',
+            'is_active' => true,
+        ]);
+
+        $logo = UploadedFile::fake()->create('brand_logo.png', 300, 'image/png');
+
+        $response = $this->actingAs($kasir)->put('/kasir/metode-bayar', [
+            'qris_merchant_name' => 'KEBUN SAYUR SURABAYA',
+            'courier_cost' => 0,
+            'delivery_hours' => '05.00 – 10.00 WIB',
+            'operational_hours' => 'Senin – Sabtu : 07.00 – 17.00 WIB',
+            'logo_path' => $logo,
+        ]);
+
+        $response->assertRedirect();
+        $setting = PaymentSetting::current();
+
+        $this->assertNotNull($setting->logo_path);
+        $this->assertStringContainsString('/storage/branding/', $setting->logoUrl());
+    }
 }

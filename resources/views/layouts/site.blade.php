@@ -1,3 +1,9 @@
+@php
+    $siteSetting = \App\Models\PaymentSetting::current();
+    $siteLogo = $siteSetting->logoUrl();
+    $isHome = request()->routeIs('landing');
+    $isCatalog = request()->routeIs('catalog.*');
+@endphp
 <!DOCTYPE html>
 <html lang="id" class="scroll-smooth">
 <head>
@@ -7,7 +13,11 @@
     <title>@yield('title', 'PT. Kebun Sayur Surabaya')</title>
     <meta name="description" content="@yield('meta', 'Sayur segar dari Kebun Sayur Surabaya. Tanya stok, harga, dan jam buka 24/7 lewat Asisten AI kami.')">
 
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23008236' stroke-width='2'><path d='M12 21c0-6 3-10 8-11-1 6-4 9-8 11Z'/><path d='M12 21C8 19 5 16 4 10c5 1 8 5 8 11Z'/></svg>">
+    @if ($siteLogo)
+        <link rel="icon" type="image/png" href="{{ $siteLogo }}">
+    @else
+        <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23008236' stroke-width='2'><path d='M12 21c0-6 3-10 8-11-1 6-4 9-8 11Z'/><path d='M12 21C8 19 5 16 4 10c5 1 8 5 8 11Z'/></svg>">
+    @endif
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600,700,800&display=swap" rel="stylesheet">
     <link href="https://fonts.bunny.net/css?family=fraunces:500,600,700&display=swap" rel="stylesheet">
@@ -39,20 +49,19 @@
     </a>
 
     {{-- Topbar --}}
-    @php
-        $siteSetting = \App\Models\PaymentSetting::current();
-        $isHome = request()->routeIs('landing');
-        $isCatalog = request()->routeIs('catalog.*');
-    @endphp
     <header x-data="{ mobileNav: false, tergulir: false }" @scroll.window="tergulir = window.scrollY > 8" :class="tergulir && 'header-tergulir'" class="sticky top-0 z-40 border-b border-indigo-100/70 bg-[#FAF8FF]/90 backdrop-blur-md">
         <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 py-3">
             <div class="flex items-center gap-3">
                 <a href="{{ route('landing') }}#home" class="flex items-center gap-2.5 group">
-                    <span class="grid size-9.5 place-items-center rounded-xl bg-[#00652C] text-white shadow-xs group-hover:bg-[#004d22] transition-colors" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.8">
-                            <path d="M12 21c0-6 3-10 8-11-1 6-4 9-8 11Z" /><path d="M12 21C8 19 5 16 4 10c5 1 8 5 8 11Z" />
-                        </svg>
-                    </span>
+                    @if ($siteLogo)
+                        <img src="{{ $siteLogo }}" alt="Logo" class="size-9.5 shrink-0 rounded-xl object-contain bg-white border border-indigo-100 p-1 shadow-xs group-hover:scale-105 transition-transform">
+                    @else
+                        <span class="grid size-9.5 place-items-center rounded-xl bg-[#00652C] text-white shadow-xs group-hover:bg-[#004d22] transition-colors" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.8">
+                                <path d="M12 21c0-6 3-10 8-11-1 6-4 9-8 11Z" /><path d="M12 21C8 19 5 16 4 10c5 1 8 5 8 11Z" />
+                            </svg>
+                        </span>
+                    @endif
                     <div class="leading-tight">
                         <span class="block text-sm font-bold tracking-tight text-slate-900 group-hover:text-[#00652C] transition-colors">Kebun Sayur Surabaya</span>
                         <span class="block text-[11px] font-semibold text-[#00652C]">Pusat Hidroponik Segar &amp; Terpercaya</span>
@@ -183,11 +192,15 @@
         <div class="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
             <div>
                 <div class="flex items-center gap-2">
-                    <span class="grid size-8 place-items-center rounded-lg bg-[#00652C] text-white" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M12 21c0-6 3-10 8-11-1 6-4 9-8 11Z" /><path d="M12 21C8 19 5 16 4 10c5 1 8 5 8 11Z" />
-                        </svg>
-                    </span>
+                    @if ($siteLogo)
+                        <img src="{{ $siteLogo }}" alt="Logo" class="size-8 shrink-0 rounded-lg object-contain bg-white p-0.5 shadow-xs">
+                    @else
+                        <span class="grid size-8 place-items-center rounded-lg bg-[#00652C] text-white" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 21c0-6 3-10 8-11-1 6-4 9-8 11Z" /><path d="M12 21C8 19 5 16 4 10c5 1 8 5 8 11Z" />
+                            </svg>
+                        </span>
+                    @endif
                     <p class="font-extrabold text-white">Kebun Sayur Surabaya</p>
                 </div>
                 <p class="mt-3 text-xs leading-relaxed text-brand-100/75">

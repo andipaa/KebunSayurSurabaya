@@ -19,6 +19,7 @@ class PaymentSetting extends Model
         'delivery_hours',
         'operational_hours',
         'company_profile_pdf',
+        'logo_path',
         'maps_embed_url',
         'maps_directions_url',
     ];
@@ -76,5 +77,19 @@ class PaymentSetting extends Model
         }
 
         return '/documents/Company-Profile-Kebun-Sayur-Surabaya.pdf';
+    }
+
+    /**
+     * URL logo toko yang valid (fallback null jika belum diunggah).
+     */
+    public function logoUrl(): ?string
+    {
+        if (! empty($this->logo_path)) {
+            return str_starts_with($this->logo_path, 'http') || str_starts_with($this->logo_path, '/')
+                ? $this->logo_path
+                : '/storage/' . $this->logo_path;
+        }
+
+        return null;
     }
 }

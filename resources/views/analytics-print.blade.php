@@ -57,15 +57,22 @@
     <main class="mx-auto max-w-4xl bg-white p-8 sm:p-12 rounded-3xl border border-indigo-100/80 shadow-md print:border-0 print:shadow-none print:p-0">
 
         {{-- 1. Kop Laporan --}}
+        @php
+            $analyticsLogo = \App\Models\PaymentSetting::current()->logoUrl();
+        @endphp
         <header class="border-b-2 border-[#00652C] pb-6 flex items-start justify-between gap-4">
             <div>
                 <div class="flex items-center gap-3">
-                    <span class="grid size-10 place-items-center rounded-xl bg-[#00652C] text-white">
-                        <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M12 21c0-6 3-10 8-11-1 6-4 9-8 11Z" />
-                            <path d="M12 21C8 19 5 16 4 10c5 1 8 5 8 11Z" />
-                        </svg>
-                    </span>
+                    @if ($analyticsLogo)
+                        <img src="{{ $analyticsLogo }}" alt="Logo" class="size-11 shrink-0 rounded-xl object-contain border border-slate-200 p-1">
+                    @else
+                        <span class="grid size-10 place-items-center rounded-xl bg-[#00652C] text-white">
+                            <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 21c0-6 3-10 8-11-1 6-4 9-8 11Z" />
+                                <path d="M12 21C8 19 5 16 4 10c5 1 8 5 8 11Z" />
+                            </svg>
+                        </span>
+                    @endif
                     <div>
                         <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight leading-none">
                             PT. KEBUN SAYUR SURABAYA

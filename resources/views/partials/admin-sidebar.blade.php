@@ -84,12 +84,14 @@
             'icon' => 'M4 20V10M10 20V4M16 20v-7M22 20H2',
         ],
         [
-            'label' => 'Metode Bayar',
+            'label' => 'Pengaturan Toko',
             'route' => 'payment-settings.index',
             'pattern' => 'payment-settings.*',
             'icon' => 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 0 0 3-3V8a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3v8a3 3 0 0 0 3 3Z',
         ],
     ];
+
+    $appLogo = \App\Models\PaymentSetting::current()->logoUrl();
 @endphp
 
 <aside :class="[
@@ -101,11 +103,15 @@
        x-data="{ kasirOpen: @json($kasirActive) }">
     <div class="flex items-center justify-between gap-2.5 px-4 py-4 border-b border-slate-100">
         <div class="flex items-center gap-2.5">
-            <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-[#00652C] text-white shadow-xs" aria-hidden="true">
-                <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.8">
-                    <path d="M12 21c0-6 3-10 8-11-1 6-4 9-8 11Z" /><path d="M12 21C8 19 5 16 4 10c5 1 8 5 8 11Z" />
-                </svg>
-            </span>
+            @if ($appLogo)
+                <img src="{{ $appLogo }}" alt="Logo" class="size-9 shrink-0 rounded-xl object-contain bg-white border border-slate-200/80 p-1 shadow-2xs">
+            @else
+                <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-[#00652C] text-white shadow-xs" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <path d="M12 21c0-6 3-10 8-11-1 6-4 9-8 11Z" /><path d="M12 21C8 19 5 16 4 10c5 1 8 5 8 11Z" />
+                    </svg>
+                </span>
+            @endif
             <span :class="collapsed ? 'lg:hidden' : ''" class="leading-tight">
                 <span class="block text-sm font-extrabold text-slate-900">Kebun Sayur</span>
                 <span class="block text-[11px] text-slate-500 font-medium">Panel Customer Service</span>

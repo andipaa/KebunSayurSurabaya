@@ -32,6 +32,7 @@ class PaymentSettingController extends Controller
             'delivery_hours' => ['required', 'string', 'max:100'],
             'operational_hours' => ['required', 'string', 'max:100'],
             'qris_image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,svg', 'max:5120'],
+            'logo_path'  => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,svg', 'max:3072'], // max 3MB
             'company_profile_pdf' => ['nullable', 'file', 'mimes:pdf', 'max:10240'], // max 10MB
             'maps_embed_url'      => ['nullable', 'url', 'max:2000'],
             'maps_directions_url' => ['nullable', 'url', 'max:500'],
@@ -41,6 +42,18 @@ class PaymentSettingController extends Controller
             $file = $request->file('qris_image');
             $path = $file->store('qris', 'public');
             $validated['qris_image'] = '/storage/' . $path;
+        }
+
+        if ($request->hasFile('logo_path')) {
+            if (! empty($setting->logo_path)) {
+                $oldPath = str_replace(['/storage/', 'storage/'], '', $setting->logo_path);
+                if (\Illuminate\Support\Facades\Storage::disk('public')->exists($oldPath)) {
+                    \Illuminate\Support\Facades\Storage::disk('public')->delete($oldPath);
+                }
+            }
+            $file = $request->file('logo_path');
+            $path = $file->store('branding', 'public');
+            $validated['logo_path'] = '/storage/' . $path;
         }
 
         if ($request->hasFile('company_profile_pdf')) {

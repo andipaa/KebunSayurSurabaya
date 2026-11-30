@@ -26,6 +26,7 @@
             'confidence' => $conversation->last_confidence !== null ? (float) $conversation->last_confidence : null,
         ])->values()->all(),
     ];
+    $adminLogo = \App\Models\PaymentSetting::current()->logoUrl();
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -35,7 +36,11 @@
     {{-- Dipakai app.js untuk mengirim header X-CSRF-TOKEN pada setiap POST admin. --}}
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Dashboard Admin CS') — Kebun Sayur</title>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23008236' stroke-width='2'><path d='M12 21c0-6 3-10 8-11-1 6-4 9-8 11Z'/><path d='M12 21C8 19 5 16 4 10c5 1 8 5 8 11Z'/></svg>">
+    @if ($adminLogo)
+        <link rel="icon" type="image/png" href="{{ $adminLogo }}">
+    @else
+        <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23008236' stroke-width='2'><path d='M12 21c0-6 3-10 8-11-1 6-4 9-8 11Z'/><path d='M12 21C8 19 5 16 4 10c5 1 8 5 8 11Z'/></svg>">
+    @endif
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600,700,800&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])

@@ -38,6 +38,63 @@
         @csrf
         @method('PUT')
 
+        {{-- Section 0: Logo Toko / Brand --}}
+        <div class="card p-6 space-y-5" x-data="{
+            logoPreview: '{{ $setting->logoUrl() ?? '' }}',
+            onLogoChange(e) {
+                const file = e.target.files?.[0];
+                if (file) {
+                    this.logoPreview = URL.createObjectURL(file);
+                }
+            }
+        }">
+            <div class="flex items-center gap-2.5 border-b border-brand-100 pb-3">
+                <span class="grid size-9 place-items-center rounded-xl bg-[#00652C] text-white text-base font-bold shadow-xs">
+                    🌱
+                </span>
+                <div>
+                    <h2 class="text-sm font-extrabold text-brand-950">Logo Toko &amp; Brand Usaha</h2>
+                    <p class="text-xs text-brand-900/60">Logo ini otomatis tampil di navigasi web publik, sidebar panel kasir/admin, halaman login, dan kop cetak laporan resmi.</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+                {{-- Preview Logo Saat Ini --}}
+                <div class="flex flex-col items-center justify-center rounded-2xl border border-brand-200 bg-brand-50/40 p-4 text-center space-y-2">
+                    <span class="text-xs font-bold text-brand-900">Pratinjau Logo:</span>
+                    <div class="size-28 rounded-2xl border border-brand-200 bg-white p-2 shadow-xs grid place-items-center overflow-hidden">
+                        <template x-if="logoPreview">
+                            <img :src="logoPreview" alt="Logo Kebun" class="h-full w-full object-contain">
+                        </template>
+                        <template x-if="!logoPreview">
+                            <div class="text-center">
+                                <span class="grid size-12 place-items-center rounded-xl bg-[#00652C] text-white mx-auto shadow-xs">
+                                    <svg viewBox="0 0 24 24" class="size-7" fill="none" stroke="currentColor" stroke-width="1.8">
+                                        <path d="M12 21c0-6 3-10 8-11-1 6-4 9-8 11Z" /><path d="M12 21C8 19 5 16 4 10c5 1 8 5 8 11Z" />
+                                    </svg>
+                                </span>
+                                <span class="text-[10px] text-brand-900/50 mt-1 block font-medium">(Ikon Default)</span>
+                            </div>
+                        </template>
+                    </div>
+                    <p class="text-[10px] text-brand-900/60 leading-tight">PNG, JPG, SVG, atau WEBP (Maks 3MB).</p>
+                </div>
+
+                {{-- Form Upload Logo --}}
+                <div class="md:col-span-2 space-y-3">
+                    <label for="logo_path" class="block text-xs font-bold text-brand-900">
+                        Unggah / Ganti Berkas Logo:
+                    </label>
+                    <input type="file" id="logo_path" name="logo_path" @change="onLogoChange($event)"
+                           accept="image/jpeg,image/png,image/webp,image/svg+xml"
+                           class="block w-full text-xs text-brand-900 file:mr-3 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-brand-100 file:text-brand-800 hover:file:bg-brand-200">
+                    <p class="text-[11px] text-brand-900/70">
+                        Rekomendasi rasio persegi atau horizontal transparan (contoh: 512x512 px) agar pas di navbar maupun kop dokumen laporan.
+                    </p>
+                </div>
+            </div>
+        </div>
+
         {{-- Section 1: QRIS Toko --}}
         <div class="card p-6 space-y-5">
             <div class="flex items-center gap-2.5 border-b border-brand-100 pb-3">
