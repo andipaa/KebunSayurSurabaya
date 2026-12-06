@@ -154,12 +154,26 @@
         {{-- Section 0d: Font & Tipografi Web --}}
         <div class="card p-6 space-y-5" x-show="cocok('font')"
              x-data="{
-                fontSans: @js($setting->font_sans ?: \App\Models\PaymentSetting::DEFAULT_FONT_SANS),
-                fontDisplay: @js($setting->font_display ?: \App\Models\PaymentSetting::DEFAULT_FONT_DISPLAY),
+                sansPresets: @js($fontSansPresets),
+                displayPresets: @js($fontDisplayPresets),
+                fontSans: @js(old('font_sans', $setting->font_sans ?: \App\Models\PaymentSetting::DEFAULT_FONT_SANS)),
+                fontDisplay: @js(old('font_display', $setting->font_display ?: \App\Models\PaymentSetting::DEFAULT_FONT_DISPLAY)),
+                sansChoice: '',
+                displayChoice: '',
                 followSans: @js((bool) $setting->font_display_follow_sans),
                 scopePublic: @js((bool) $setting->font_scope_public),
                 scopeAdmin: @js((bool) $setting->font_scope_admin),
                 scopePrint: @js((bool) $setting->font_scope_print),
+                initFonts() {
+                    this.sansChoice = this.sansPresets.includes(this.fontSans) ? this.fontSans : '__custom__';
+                    this.displayChoice = this.displayPresets.includes(this.fontDisplay) ? this.fontDisplay : '__custom__';
+                },
+                pickSans(pilihan) {
+                    this.fontSans = pilihan === '__custom__' ? '' : pilihan;
+                },
+                pickDisplay(pilihan) {
+                    this.fontDisplay = pilihan === '__custom__' ? '' : pilihan;
+                },
                 slug(nama) {
                     return (nama || '').trim().toLowerCase()
                         .replace(/[^a-z0-9 -]/g, '')
@@ -192,6 +206,8 @@
                 resetFont() {
                     this.fontSans = @js(\App\Models\PaymentSetting::DEFAULT_FONT_SANS);
                     this.fontDisplay = @js(\App\Models\PaymentSetting::DEFAULT_FONT_DISPLAY);
+                    this.sansChoice = this.fontSans;
+                    this.displayChoice = this.fontDisplay;
                     this.followSans = false;
                     this.scopePublic = true;
                     this.scopeAdmin = false;
@@ -199,7 +215,7 @@
                     this.preview();
                 }
              }"
-             x-init="$watch('fontSans', () => preview()); $watch('fontDisplay', () => preview()); $watch('followSans', () => preview()); preview();">
+             x-init="initFonts(); $watch('sansChoice', (v) => pickSans(v)); $watch('displayChoice', (v) => pickDisplay(v)); $watch('fontSans', () => preview()); $watch('fontDisplay', () => preview()); $watch('followSans', () => preview()); preview();">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-brand-100 pb-3">
                 <div class="flex items-center gap-2.5">
                     <span class="grid size-9 place-items-center rounded-xl bg-sky-600 text-white text-base font-bold shadow-xs">
@@ -225,17 +241,23 @@
                     <label for="font_sans" class="block text-xs font-bold text-brand-900 mb-1.5">
                         Font Teks Utama:
                     </label>
-                    <input type="text" id="font_sans" name="font_sans" list="font-sans-presets"
-                           x-model="fontSans" required maxlength="60"
-                           placeholder="Plus Jakarta Sans"
-                           class="w-full rounded-xl border border-brand-200 bg-white px-3.5 py-2.5 text-sm font-medium text-brand-950 placeholder:text-brand-900/40 focus:border-brand-600 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition-all">
-                    <datalist id="font-sans-presets">
+                    <select id="font_sans" x-model="sansChoice"
+                            class="w-full rounded-xl border border-brand-200 bg-white px-3.5 py-2.5 text-sm font-medium text-brand-950 focus:border-brand-600 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition-all">
                         @foreach ($fontSansPresets as $font)
-                            <option value="{{ $font }}"></option>
+                            <option value="{{ $font }}">{{ $font }}{{ $font === \App\Models\PaymentSetting::DEFAULT_FONT_SANS ? ' — Default' : '' }}</option>
                         @endforeach
-                    </datalist>
+                        <option value="__custom__">Lainnya — ketik nama font sendiri…</option>
+                    </select>
+
+                    <input type="text" x-show="sansChoice === '__custom__'" x-cloak
+                           x-model="fontSans" maxlength="60"
+                           placeholder="mis. Space Grotesk"
+                           class="mt-2 w-full rounded-xl border border-brand-200 bg-white px-3.5 py-2.5 text-sm font-medium text-brand-950 placeholder:text-brand-900/40 focus:border-brand-600 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition-all">
+                    <input type="hidden" name="font_sans" :value="fontSans">
+
                     <p class="mt-1.5 text-[11px] text-brand-900/60">
-                        Pilih dari daftar atau ketik nama font Google/Bunny Fonts lain (mis. <code class="font-mono">Space Grotesk</code>).
+                        Pilih dari daftar. Belum ada font favorit? Pilih <strong>Lainnya</strong> lalu ketik namanya
+                        (mis. <code class="font-mono">Space Grotesk</code>).
                     </p>
                     @error('font_sans')
                         <p class="mt-1 text-xs text-danger">{{ $message }}</p>
@@ -246,16 +268,20 @@
                     <label for="font_display" class="block text-xs font-bold text-brand-900 mb-1.5">
                         Font Judul / Heading <span class="font-normal text-brand-900/50">(opsional)</span>:
                     </label>
-                    <input type="text" id="font_display" name="font_display" list="font-display-presets"
-                           x-model="fontDisplay" maxlength="60"
-                           :disabled="followSans"
-                           placeholder="Fraunces"
-                           class="w-full rounded-xl border border-brand-200 bg-white px-3.5 py-2.5 text-sm font-medium text-brand-950 placeholder:text-brand-900/40 focus:border-brand-600 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition-all disabled:cursor-not-allowed disabled:bg-brand-50 disabled:opacity-60">
-                    <datalist id="font-display-presets">
+                    <select id="font_display" x-model="displayChoice" :disabled="followSans"
+                            class="w-full rounded-xl border border-brand-200 bg-white px-3.5 py-2.5 text-sm font-medium text-brand-950 focus:border-brand-600 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition-all disabled:cursor-not-allowed disabled:bg-brand-50 disabled:opacity-60">
                         @foreach ($fontDisplayPresets as $font)
-                            <option value="{{ $font }}"></option>
+                            <option value="{{ $font }}">{{ $font }}{{ $font === \App\Models\PaymentSetting::DEFAULT_FONT_DISPLAY ? ' — Default' : '' }}</option>
                         @endforeach
-                    </datalist>
+                        <option value="__custom__">Lainnya — ketik nama font sendiri…</option>
+                    </select>
+
+                    <input type="text" x-show="displayChoice === '__custom__' && !followSans" x-cloak
+                           x-model="fontDisplay" maxlength="60"
+                           placeholder="mis. Sora"
+                           class="mt-2 w-full rounded-xl border border-brand-200 bg-white px-3.5 py-2.5 text-sm font-medium text-brand-950 placeholder:text-brand-900/40 focus:border-brand-600 focus:ring-2 focus:ring-brand-500/20 focus:outline-none transition-all">
+                    <input type="hidden" name="font_display" :value="fontDisplay" :disabled="followSans">
+
                     <label class="mt-2 inline-flex items-center gap-2 text-[11px] font-semibold text-brand-900/70">
                         <input type="checkbox" name="font_display_follow_sans" value="1" x-model="followSans"
                                class="size-4 rounded border-brand-300 text-brand-700 focus:ring-brand-500">

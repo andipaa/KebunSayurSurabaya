@@ -181,6 +181,9 @@ class PaymentSettingTest extends TestCase
         $response->assertSee('Cari pengaturan');
         $response->assertSee('Nada Notifikasi Panel');
         $response->assertSee('Font &amp; Tipografi Web', false);
+        $response->assertSee('id="font_sans"', false);
+        $response->assertSee('id="font_display"', false);
+        $response->assertSee('Lainnya — ketik nama font sendiri', false);
     }
 
     public function test_cashier_can_update_font_settings_and_scopes(): void
