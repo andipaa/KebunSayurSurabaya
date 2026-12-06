@@ -311,17 +311,19 @@
                                                 </div>
                                             </div>
 
-                                            {{-- Metode Pembayaran: Tunggal COD (Kirim Dulu, Bayar saat Tiba) --}}
+                                            {{-- Metode Pembayaran: menyesuaikan metode pemenuhan --}}
                                             <div>
                                                 <label class="block font-semibold text-brand-900 text-[11px] mb-1">Metode Pembayaran:</label>
                                                 <div class="rounded-xl border border-brand-300 bg-white p-2.5 shadow-2xs">
                                                     <div class="flex items-start gap-2.5">
                                                         <span class="grid size-6 place-items-center rounded-lg bg-brand-700 text-white text-xs font-bold shrink-0 mt-0.5">✓</span>
                                                         <div>
-                                                            <p class="font-bold text-xs text-brand-950">Bayar di Tempat (Saat Sayur Tiba)</p>
-                                                            <p class="text-[10px] text-brand-900/70 leading-snug mt-0.5">
-                                                                Sayuran dipanen, ditimbang riil, dan dikirim duluan. Anda dapat membayar tunai atau transfer ke kurir setelah sayur diterima di lokasi.
-                                                            </p>
+                                                            <p class="font-bold text-xs text-brand-950"
+                                                               x-text="shippingType === 'pickup' ? 'Bayar di Kasir Kebun (Saat Ambil)' : 'Bayar di Tempat (Saat Sayur Tiba)'"></p>
+                                                            <p class="text-[10px] text-brand-900/70 leading-snug mt-0.5"
+                                                               x-text="shippingType === 'pickup'
+                                                                   ? 'Sayuran dipanen & ditimbang riil sebelum diambil. Pembayaran dilakukan di kasir kebun saat Anda mengambil pesanan (Tunai / QRIS / Transfer).'
+                                                                   : 'Sayuran dipanen, ditimbang riil, dan dikirim duluan. Anda dapat membayar tunai atau transfer ke kurir setelah sayur diterima di lokasi.'"></p>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -412,6 +414,22 @@
                                                         ? 'Sayuran segar Anda akan disiapkan dan ditimbang riil oleh tim kebun. Pembayaran dilakukan di kasir kebun saat pengambilan.'
                                                         : 'Sayuran segar Anda akan dipanen, ditimbang riil, dan segera diantar kurir kebun (05.00–10.00 WIB). Pembayaran dapat dititipkan ke kurir saat sayur tiba.'"></p>
                                             </div>
+
+                                            {{-- Tombol Konfirmasi ke WhatsApp Toko --}}
+                                            <template x-if="m.order_summary.wa_link">
+                                                <div class="border-t border-brand-100 bg-white p-3 space-y-1.5">
+                                                    <a :href="m.order_summary.wa_link" target="_blank" rel="noopener noreferrer"
+                                                       class="flex w-full items-center justify-center gap-2 rounded-xl bg-[#00652C] px-3 py-2.5 text-xs font-extrabold text-white shadow-xs hover:bg-[#004d22] transition-colors">
+                                                        <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                                                            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z" />
+                                                        </svg>
+                                                        <span>Kirim Konfirmasi ke WhatsApp</span>
+                                                    </a>
+                                                    <p class="text-[10px] text-brand-900/60 leading-snug">
+                                                        Rincian pesanan sudah terisi otomatis. Cukup tekan <strong>Kirim</strong> di WhatsApp.
+                                                    </p>
+                                                </div>
+                                            </template>
                                         </div>
                                     </template>
 

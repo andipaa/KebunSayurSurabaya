@@ -180,14 +180,17 @@ class PosController extends Controller
     {
         $prefix = 'INV-'.now()->format('Ymd').'-';
 
-        $terakhir = Order::where('invoice_no', 'like', $prefix.'%')
+        // withTrashed: pesanan yang dihapus (soft delete) tetap memakai nomor
+        // invoice unik, jadi urutan hari ini tidak boleh mengulang nomornya.
+        $terakhir = Order::withTrashed()
+            ->where('invoice_no', 'like', $prefix.'%')
             ->lockForUpdate()
             ->count();
 
         do {
             $terakhir++;
             $nomor = $prefix.str_pad((string) $terakhir, 4, '0', STR_PAD_LEFT);
-        } while (Order::where('invoice_no', $nomor)->exists() && $terakhir < 9999);
+        } while (Order::withTrashed()->where('invoice_no', $nomor)->exists() && $terakhir < 9999);
 
         return $nomor;
     }

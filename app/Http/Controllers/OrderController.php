@@ -31,7 +31,14 @@ class OrderController extends Controller
             });
         }
 
-        if (in_array($status, [Order::STATUS_PAID, Order::STATUS_CANCELLED, Order::STATUS_PENDING, Order::STATUS_AWAITING_PAYMENT], true)) {
+        if (in_array($status, [
+            Order::STATUS_PAID,
+            Order::STATUS_CANCELLED,
+            Order::STATUS_PENDING,
+            Order::STATUS_AWAITING_PAYMENT,
+            Order::STATUS_CONFIRMED,
+            Order::STATUS_SHIPPED,
+        ], true)) {
             $query->where('status', $status);
         }
 
@@ -75,7 +82,13 @@ class OrderController extends Controller
             return back()->with('status', 'Transaksi ini sudah dibatalkan sebelumnya.');
         }
 
-        DB::transaction(function () use ($request, $order) {
+        $validated = $request->validate([
+            'cancel_reason' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $alasan = trim((string) ($validated['cancel_reason'] ?? ''));
+
+        DB::transaction(function () use ($request, $order, $alasan) {
             $terkunci = Order::whereKey($order->getKey())->lockForUpdate()->firstOrFail();
 
             if ($terkunci->isCancelled()) {
@@ -108,7 +121,45 @@ class OrderController extends Controller
             $terkunci->forceFill([
                 'status' => Order::STATUS_CANCELLED,
                 'cancelled_at' => now(),
+                'cancel_reason' => $alasan !== '' ? $alasan : null,
             ])->save();
+
+            // Tutup percakapan pelanggan agar kotak masuk ikut tertandai selesai,
+            // sama seperti alur pesanan yang diselesaikan dan dilunasi.
+            if ($terkunci->conversation_id) {
+                $conversation = \App\Models\Conversation::find($terkunci->conversation_id);
+
+                if ($conversation && $conversation->status !== \App\Models\Conversation::STATUS_CLOSED) {
+                    $nama = $terkunci->customer_name ?: 'kak';
+
+                    $pesan = "Halo kak {$nama}, mohon maaf pesanan **{$terkunci->invoice_no}** tidak dapat kami proses dan telah dibatalkan."
+                        . ($alasan !== '' ? " Alasan: {$alasan}." : '')
+                        . ' Stok sayur sudah dikembalikan ke katalog. Jika ingin memesan ulang atau ada pertanyaan, silakan balas chat ini ya kak.';
+
+                    \App\Models\Message::create([
+                        'conversation_id' => $conversation->id,
+                        'sender' => \App\Models\Message::SENDER_BOT,
+                        'body' => $pesan,
+                        'intent' => 'order_dibatalkan',
+                        'confidence' => 1.0,
+                        'provider' => 'system',
+                    ]);
+
+                    \App\Models\Message::create([
+                        'conversation_id' => $conversation->id,
+                        'sender' => \App\Models\Message::SENDER_SYSTEM,
+                        'body' => "Kasir {$request->user()->name} membatalkan pesanan {$terkunci->invoice_no}"
+                            . ($alasan !== '' ? " (alasan: {$alasan})" : '')
+                            . ' dan mengembalikan stok.',
+                    ]);
+
+                    $conversation->forceFill([
+                        'status' => \App\Models\Conversation::STATUS_CLOSED,
+                        'closed_at' => now(),
+                        'last_message_at' => now(),
+                    ])->save();
+                }
+            }
         });
 
         return redirect()
@@ -140,9 +191,8 @@ class OrderController extends Controller
             if ($terkunci->conversation_id) {
                 $conversation = \App\Models\Conversation::find($terkunci->conversation_id);
                 if ($conversation) {
-                    $setting = \App\Models\PaymentSetting::current();
-                    $pesan = $terkunci->shipping_type === 'pickup'
-                        ? "Halo kak {$terkunci->customer_name}, pesanan **{$terkunci->invoice_no}** telah dikonfirmasi dan siap diambil di Kebun Sayur Surabaya!\nSilakan datang ke kebun kami di Wonocolo ({$setting->operational_hours}). Total yang dibayarkan di kasir: **Rp" . number_format((float) $terkunci->total, 0, ',', '.') . "**."
+                    $pesan = $terkunci->isPickup()
+                        ? "Halo kak {$terkunci->customer_name}, pesanan **{$terkunci->invoice_no}** telah dikonfirmasi oleh Kasir {$request->user()->name}.\nSayuran segar Anda sedang dipanen, ditimbang riil, dan dipacking. Kami akan mengabari lagi begitu pesanan **siap diambil** di Kebun Sayur Surabaya."
                         : "Halo kak {$terkunci->customer_name}, pesanan **{$terkunci->invoice_no}** telah dikonfirmasi oleh Kasir {$request->user()->name}.\nSayuran segar Anda sedang disiapkan dan dipacking oleh tim kebun kami.";
 
                     \App\Models\Message::create([
@@ -157,8 +207,8 @@ class OrderController extends Controller
                     \App\Models\Message::create([
                         'conversation_id' => $conversation->id,
                         'sender' => \App\Models\Message::SENDER_SYSTEM,
-                        'body' => $terkunci->shipping_type === 'pickup'
-                            ? "Kasir {$request->user()->name} mengonfirmasi pesanan {$terkunci->invoice_no}. Sayuran siap diambil di kebun oleh pelanggan."
+                        'body' => $terkunci->isPickup()
+                            ? "Kasir {$request->user()->name} mengonfirmasi pesanan {$terkunci->invoice_no}. Sayuran sedang disiapkan & ditimbang untuk diambil di kebun."
                             : "Kasir {$request->user()->name} mengonfirmasi pesanan {$terkunci->invoice_no}. Sayuran sedang disiapkan untuk pengiriman kurir.",
                     ]);
 
@@ -170,31 +220,29 @@ class OrderController extends Controller
             }
         });
 
-        $suksesMsg = $order->shipping_type === 'pickup'
-            ? "Pesanan {$order->invoice_no} berhasil dikonfirmasi dan siap diambil di kebun."
+        $suksesMsg = $order->isPickup()
+            ? "Pesanan {$order->invoice_no} berhasil dikonfirmasi dan sedang disiapkan. Tandai \"Siap Diambil\" setelah penimbangan selesai."
             : "Pesanan {$order->invoice_no} berhasil dikonfirmasi dan sedang disiapkan.";
 
         return back()->with('status', $suksesMsg);
     }
 
     /**
-     * Tahap 2: Pengiriman sayur oleh kurir ke alamat pembeli.
+     * Tahap 2: Pesanan siap diproses — diantar kurir (kurir) atau siap diambil (pickup).
      */
     public function ship(Request $request, Order $order): RedirectResponse
     {
         if ($order->isCancelled()) {
-            return back()->with('status', 'Transaksi yang sudah dibatalkan tidak dapat dikirim.');
+            return back()->with('status', 'Transaksi yang sudah dibatalkan tidak dapat diproses.');
         }
 
         if ($order->status === Order::STATUS_PAID) {
             return back()->with('status', 'Transaksi ini sudah selesai dan lunas.');
         }
 
-        if ($order->shipping_type === 'pickup') {
-            return back()->with('status', 'Pesanan dengan opsi ambil di kebun tidak memerlukan pengiriman kurir.');
-        }
+        $pickup = $order->isPickup();
 
-        DB::transaction(function () use ($request, $order) {
+        DB::transaction(function () use ($request, $order, $pickup) {
             $terkunci = Order::whereKey($order->getKey())->lockForUpdate()->firstOrFail();
 
             $terkunci->forceFill([
@@ -204,14 +252,30 @@ class OrderController extends Controller
 
             if ($terkunci->conversation_id) {
                 $conversation = \App\Models\Conversation::find($terkunci->conversation_id);
+
                 if ($conversation) {
-                    $pesan = "Halo kak {$terkunci->customer_name}, pesanan **{$terkunci->invoice_no}** sedang dalam perjalanan diantar kurir ke alamat Anda:\n{$terkunci->shipping_address}.\nTotal yang perlu dibayarkan saat sayur tiba: **Rp" . number_format((float) $terkunci->total, 0, ',', '.') . "** (Tunai / Transfer ke Kurir).";
+                    if ($pickup) {
+                        $setting = \App\Models\PaymentSetting::current();
+
+                        $pesan = "Halo kak {$terkunci->customer_name}, pesanan **{$terkunci->invoice_no}** sudah selesai ditimbang dan **SIAP DIAMBIL** di Kebun Sayur Surabaya.\n"
+                            . "Lokasi: Jl. Injoko Gayung Kebonsari No. 10A, Wonocolo, Surabaya.\n"
+                            . "Jam buka: {$setting->operational_hours}.\n"
+                            . 'Total yang dibayarkan di kasir: **Rp' . number_format((float) $terkunci->total, 0, ',', '.') . '** (Tunai / QRIS / Transfer).';
+
+                        $intent = 'order_siap_diambil';
+                        $systemBody = "Kasir {$request->user()->name} menandai pesanan {$terkunci->invoice_no} SIAP DIAMBIL di kebun.";
+                    } else {
+                        $pesan = "Halo kak {$terkunci->customer_name}, pesanan **{$terkunci->invoice_no}** sedang dalam perjalanan diantar kurir ke alamat Anda:\n{$terkunci->shipping_address}.\nTotal yang perlu dibayarkan saat sayur tiba: **Rp" . number_format((float) $terkunci->total, 0, ',', '.') . '** (Tunai / Transfer ke Kurir).';
+
+                        $intent = 'order_dikirim';
+                        $systemBody = "Kasir {$request->user()->name} memperbarui status pesanan {$terkunci->invoice_no} menjadi Dalam Pengiriman.";
+                    }
 
                     \App\Models\Message::create([
                         'conversation_id' => $conversation->id,
                         'sender' => \App\Models\Message::SENDER_BOT,
                         'body' => $pesan,
-                        'intent' => 'order_dikirim',
+                        'intent' => $intent,
                         'confidence' => 1.0,
                         'provider' => 'system',
                     ]);
@@ -219,7 +283,7 @@ class OrderController extends Controller
                     \App\Models\Message::create([
                         'conversation_id' => $conversation->id,
                         'sender' => \App\Models\Message::SENDER_SYSTEM,
-                        'body' => "Kasir {$request->user()->name} memperbarui status pesanan {$terkunci->invoice_no} menjadi Dalam Pengiriman.",
+                        'body' => $systemBody,
                     ]);
 
                     $conversation->forceFill([
@@ -230,7 +294,11 @@ class OrderController extends Controller
             }
         });
 
-        return back()->with('status', "Pesanan {$order->invoice_no} berhasil diubah statusnya menjadi Sedang Dikirim.");
+        $pesanSukses = $pickup
+            ? "Pesanan {$order->invoice_no} ditandai SIAP DIAMBIL di kebun."
+            : "Pesanan {$order->invoice_no} berhasil diubah statusnya menjadi Sedang Dikirim.";
+
+        return back()->with('status', $pesanSukses);
     }
 
     /**
@@ -275,7 +343,9 @@ class OrderController extends Controller
             if ($terkunci->conversation_id) {
                 $conversation = \App\Models\Conversation::find($terkunci->conversation_id);
                 if ($conversation) {
-                    $pesan = "Halo kak {$terkunci->customer_name}, pesanan **{$terkunci->invoice_no}** telah diterima dan pembayaran telah dicatat lunas oleh Kasir {$request->user()->name}.\nTerima kasih banyak telah berbelanja sayur segar hidroponik di Kebun Sayur Surabaya!";
+                    $pesan = $terkunci->isPickup()
+                        ? "Halo kak {$terkunci->customer_name}, pesanan **{$terkunci->invoice_no}** telah diambil di kebun dan pembayaran telah dicatat lunas oleh Kasir {$request->user()->name}.\nTerima kasih banyak telah berbelanja sayur segar hidroponik di Kebun Sayur Surabaya!"
+                        : "Halo kak {$terkunci->customer_name}, pesanan **{$terkunci->invoice_no}** telah diterima dan pembayaran telah dicatat lunas oleh Kasir {$request->user()->name}.\nTerima kasih banyak telah berbelanja sayur segar hidroponik di Kebun Sayur Surabaya!";
 
                     \App\Models\Message::create([
                         'conversation_id' => $conversation->id,
@@ -385,10 +455,15 @@ class OrderController extends Controller
                 $logPerubahan[] = "{$orderItem->product_name}: {$qtyLama} {$orderItem->unit} -> {$qtyBaru} {$orderItem->unit}";
             }
 
-            // Hitung ulang total order
+            // Hitung ulang total order (tetap menghormati ongkir & diskon).
+            $totalBaru = max(0, round(
+                $totalSubtotalBaru + (float) $terkunciOrder->shipping_cost - (float) $terkunciOrder->discount,
+                2,
+            ));
+
             $terkunciOrder->forceFill([
                 'subtotal' => $totalSubtotalBaru,
-                'total' => $totalSubtotalBaru,
+                'total' => $totalBaru,
             ])->save();
 
             // Notifikasi ke percakapan chat jika ada perubahan

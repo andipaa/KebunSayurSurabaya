@@ -68,8 +68,14 @@
         [
             'label' => 'Daftar Pesanan',
             'route' => 'orders.index',
-            'pattern' => 'orders.*',
+            'pattern' => ['orders.index', 'orders.show'],
             'icon' => 'M6 3h12v18l-3-2-3 2-3-2-3 2V3Zm3 5h6M9 12h6',
+        ],
+        [
+            'label' => 'Kelola Pesanan',
+            'route' => 'orders.manage',
+            'pattern' => 'orders.manage*',
+            'icon' => 'M4 5h16v14H4V5Zm0 5h16M9 5v14M13 9h4M13 13h4',
         ],
         [
             'label' => 'Pengeluaran Kas',
@@ -215,7 +221,7 @@
                      class="pl-4 pr-1 space-y-1 border-l-2 border-brand-100 ml-4.5 my-1">
                     @foreach ($kasirSubmenus as $sub)
                         @php
-                            $subActive = request()->routeIs($sub['pattern']);
+                            $subActive = request()->routeIs(...(array) $sub['pattern']);
                         @endphp
                         <a href="{{ route($sub['route']) }}"
                            @class([

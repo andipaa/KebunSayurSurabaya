@@ -301,6 +301,68 @@ class ChatOrderFlowTest extends TestCase
         $this->assertEquals(30000, (float) $order->paid);
     }
 
+    public function test_pickup_order_flows_through_four_distinct_stages(): void
+    {
+        $kasir = User::firstOrCreate(
+            ['email' => 'kasir@kebunsayur.test'],
+            [
+                'name' => 'Kasir Utama',
+                'password' => bcrypt('password'),
+                'role' => 'kasir',
+                'is_active' => true,
+            ]
+        );
+
+        $order = Order::create([
+            'invoice_no' => 'INV-TEST-PICKUP',
+            'customer_name' => 'Pelanggan Ambil',
+            'shipping_address' => 'Ambil Sendiri di Kebun Wonocolo',
+            'shipping_type' => 'pickup',
+            'shipping_cost' => 0,
+            'total' => 20000,
+            'paid' => 0,
+            'payment_method' => 'cod',
+            'status' => Order::STATUS_PENDING,
+        ]);
+
+        // Tahap 1: Menunggu konfirmasi.
+        $this->assertSame('Menunggu Konfirmasi', $order->statusLabel());
+
+        // Tahap 2: Dikonfirmasi & disiapkan (bukan langsung "siap diambil").
+        $this->actingAs($kasir)->post("/kasir/pesanan/{$order->id}/konfirmasi")->assertRedirect();
+        $order->refresh();
+        $this->assertSame(Order::STATUS_CONFIRMED, $order->status);
+        $this->assertSame('Dikonfirmasi (Disiapkan)', $order->statusLabel());
+
+        // Tahap 3: Tandai siap diambil — memakai endpoint kirim yang sama.
+        $this->actingAs($kasir)->post("/kasir/pesanan/{$order->id}/kirim")->assertRedirect();
+        $order->refresh();
+        $this->assertSame(Order::STATUS_SHIPPED, $order->status);
+        $this->assertSame('Siap Diambil di Kebun', $order->statusLabel());
+
+        // Tahap 4: Selesai & lunas di kasir.
+        $this->actingAs($kasir)->post("/kasir/pesanan/{$order->id}/selesai")->assertRedirect();
+        $order->refresh();
+        $this->assertSame(Order::STATUS_PAID, $order->status);
+        $this->assertSame('Selesai & Lunas', $order->statusLabel());
+        $this->assertSame(20000.0, (float) $order->paid);
+    }
+
+    public function test_courier_order_still_labels_shipped_as_sedang_dikirim(): void
+    {
+        $order = Order::create([
+            'invoice_no' => 'INV-TEST-KURIR',
+            'customer_name' => 'Pelanggan Kurir',
+            'shipping_address' => 'Jl. Ketintang No. 1',
+            'shipping_type' => 'kurir',
+            'total' => 15000,
+            'payment_method' => 'cod',
+            'status' => Order::STATUS_SHIPPED,
+        ]);
+
+        $this->assertSame('Sedang Dikirim', $order->statusLabel());
+    }
+
     public function test_cashier_can_complete_order_with_payment_proof(): void
     {
         \Illuminate\Support\Facades\Storage::fake('public');

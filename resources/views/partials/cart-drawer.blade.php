@@ -10,6 +10,7 @@
      "
      x-show="$store.cart.open"
      x-cloak
+     x-effect="if (!$store.cart.open) $store.cart.resetSuccess()"
      class="relative z-[70]"
      aria-labelledby="slide-over-cart-title"
      role="dialog"
@@ -51,7 +52,12 @@
                                         Keranjang Belanja Sayur
                                     </h2>
                                     <p class="text-xs text-emerald-100 font-medium">
-                                        <span x-text="$store.cart.count" class="font-bold text-white"></span> sayur segar dipilih
+                                        <template x-if="!$store.cart.success">
+                                            <span><span x-text="$store.cart.count" class="font-bold text-white"></span> sayur segar dipilih</span>
+                                        </template>
+                                        <template x-if="$store.cart.success">
+                                            <span class="font-bold text-white">Pesanan berhasil dicatat</span>
+                                        </template>
                                     </p>
                                 </div>
                             </div>
@@ -64,8 +70,60 @@
                             </button>
                         </div>
 
+                        {{-- Panel Sukses: Pesanan Tersimpan + Konfirmasi WhatsApp --}}
+                        <template x-if="$store.cart.success">
+                            <div class="flex-1 overflow-y-auto p-6">
+                                <div class="flex flex-col items-center text-center space-y-4 py-6">
+                                    <span class="grid size-16 place-items-center rounded-full bg-emerald-100 text-emerald-700">
+                                        <svg viewBox="0 0 24 24" class="size-8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                            <polyline points="20 6 9 17 4 12"></polyline>
+                                        </svg>
+                                    </span>
+
+                                    <div class="space-y-1">
+                                        <h3 class="text-lg font-extrabold text-slate-900">Pesanan Berhasil Dibuat</h3>
+                                        <p class="text-xs text-slate-500">Pesanan Anda sudah otomatis tercatat di kasir kami.</p>
+                                    </div>
+
+                                    <template x-if="$store.cart.invoice_no">
+                                        <div class="rounded-xl border border-indigo-100 bg-[#F2F3FF] px-4 py-2">
+                                            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">No. Pesanan</span>
+                                            <p class="text-sm font-extrabold text-[#00652C]" x-text="$store.cart.invoice_no"></p>
+                                        </div>
+                                    </template>
+
+                                    <div class="w-full rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 text-left space-y-2">
+                                        <p class="text-xs font-bold text-emerald-900">Langkah terakhir: konfirmasi ke WhatsApp toko</p>
+                                        <p class="text-[11px] leading-relaxed text-emerald-800/80">
+                                            WhatsApp terbuka dengan rincian pesanan sudah terisi. Cukup tekan tombol <strong>Kirim</strong> agar admin kami langsung menerima pesanan Anda.
+                                        </p>
+                                    </div>
+
+                                    <template x-if="$store.cart.wa_link">
+                                        <a :href="$store.cart.wa_link" target="_blank" rel="noopener noreferrer"
+                                           class="btn-primary !bg-[#00652C] hover:!bg-[#004d22] w-full !py-3.5 text-xs font-extrabold shadow-lg shadow-[#00652C]/25 flex items-center justify-center gap-2 rounded-2xl">
+                                            <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                                                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z" />
+                                            </svg>
+                                            <span>Kirim Konfirmasi ke WhatsApp</span>
+                                        </a>
+                                    </template>
+
+                                    <p class="text-[10px] text-slate-400 leading-relaxed">
+                                        Kalau WhatsApp tidak terbuka otomatis (popup diblokir), gunakan tombol di atas.
+                                        Pesanan tetap kami proses meskipun konfirmasi WA terlewat.
+                                    </p>
+
+                                    <button type="button" @click="$store.cart.resetSuccess(); $store.cart.open = false"
+                                            class="text-xs font-semibold text-slate-500 hover:text-slate-800 underline underline-offset-2">
+                                        Tutup
+                                    </button>
+                                </div>
+                            </div>
+                        </template>
+
                         {{-- Isi Keranjang --}}
-                        <div class="flex-1 overflow-y-auto p-5 space-y-4">
+                        <div x-show="!$store.cart.success" class="flex-1 overflow-y-auto p-5 space-y-4">
                             {{-- Kondisi Kosong --}}
                             <template x-if="$store.cart.items.length === 0">
                                 <div class="py-20 text-center space-y-3">
@@ -229,17 +287,19 @@
                                             </div>
                                         </template>
 
-                                        {{-- Metode Pembayaran: COD --}}
+                                        {{-- Metode Pembayaran: menyesuaikan metode pemenuhan --}}
                                         <div>
                                             <label class="block font-semibold text-slate-700 text-[11px] mb-1">Metode Pembayaran:</label>
                                             <div class="rounded-xl border border-indigo-100 bg-[#F2F3FF] p-2.5">
                                                 <div class="flex items-start gap-2.5">
                                                     <span class="grid size-6 place-items-center rounded-lg bg-[#00652C] text-white text-xs font-bold shrink-0 mt-0.5">✓</span>
                                                     <div>
-                                                        <p class="font-bold text-xs text-slate-900">Bayar di Tempat (Saat Sayur Tiba)</p>
-                                                        <p class="text-[10px] text-slate-600 leading-snug mt-0.5">
-                                                            Sayuran dipanen, ditimbang riil, dan dikirim duluan. Anda dapat membayar tunai atau transfer ke kurir setelah sayur diterima di lokasi.
-                                                        </p>
+                                                        <p class="font-bold text-xs text-slate-900"
+                                                           x-text="$store.cart.shipping_type === 'pickup' ? 'Bayar di Kasir Kebun (Saat Ambil)' : 'Bayar di Tempat (Saat Sayur Tiba)'"></p>
+                                                        <p class="text-[10px] text-slate-600 leading-snug mt-0.5"
+                                                           x-text="$store.cart.shipping_type === 'pickup'
+                                                               ? 'Sayuran dipanen & ditimbang riil sebelum diambil. Pembayaran dilakukan di kasir kebun saat Anda mengambil pesanan (Tunai / QRIS / Transfer).'
+                                                               : 'Sayuran dipanen, ditimbang riil, dan dikirim duluan. Anda dapat membayar tunai atau transfer ke kurir setelah sayur diterima di lokasi.'"></p>
                                                     </div>
                                                 </div>
                                             </div>

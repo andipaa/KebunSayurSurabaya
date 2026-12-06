@@ -15,6 +15,7 @@
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600,700,800&display=swap" rel="stylesheet">
     <link href="https://fonts.bunny.net/css?family=fraunces:500,600,700&display=swap" rel="stylesheet">
+    @include('partials.font-overrides', ['scope' => 'public'])
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body x-data="{ showPass: false }"

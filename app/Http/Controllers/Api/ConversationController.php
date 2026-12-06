@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\ConversationResource;
 use App\Http\Resources\MessageResource;
 use App\Models\Conversation;
+use App\Models\PaymentSetting;
 use App\Models\User;
 use App\Services\Chatbot\ChatService;
 use Illuminate\Http\JsonResponse;
@@ -48,7 +49,41 @@ class ConversationController extends Controller
                 'menunggu_admin' => Conversation::where('status', Conversation::STATUS_WAITING)->count(),
                 'ditangani_admin' => Conversation::where('status', Conversation::STATUS_HANDLED)->count(),
                 'orders_active' => $activeOrdersCount,
+                'sound_url' => PaymentSetting::current()->notifSoundUrl(),
             ],
+        ]);
+    }
+
+    /**
+     * GET /api/notifications
+     *
+     * Ringkasan ringan untuk lonceng topbar & badge sidebar di SEMUA halaman
+     * panel (bukan hanya Kotak Masuk). Dipanggil berkala oleh store `queue`.
+     */
+    public function notifications(): JsonResponse
+    {
+        $antrean = Conversation::waitingForAdmin()
+            ->with('customer')
+            ->orderByDesc('last_message_at')
+            ->limit(3)
+            ->get();
+
+        $ordersCount = \App\Models\Order::whereIn('status', [
+            \App\Models\Order::STATUS_PENDING,
+            \App\Models\Order::STATUS_AWAITING_PAYMENT,
+        ])->count();
+
+        return response()->json([
+            'count' => Conversation::waitingForAdmin()->count(),
+            'orders_count' => $ordersCount,
+            'items' => $antrean->map(fn (Conversation $conversation) => [
+                'id' => $conversation->id,
+                'name' => $conversation->customer?->displayName() ?? 'Pelanggan',
+                'intent' => $conversation->last_intent,
+                'confidence' => $conversation->last_confidence !== null ? (float) $conversation->last_confidence : null,
+                'status' => $conversation->status,
+            ])->all(),
+            'sound_url' => PaymentSetting::current()->notifSoundUrl(),
         ]);
     }
 
@@ -133,6 +168,65 @@ class ConversationController extends Controller
             'messages' => MessageResource::collection($conversation->messages()->orderBy('id')->get()),
             'notice' => 'Percakapan ditandai selesai.',
         ]);
+    }
+
+    /**
+     * DELETE /api/conversations/{conversation}
+     *
+     * Menghapus percakapan dari Kotak Masuk. Percakapan ditandai selesai
+     * lebih dulu, lalu di-soft-delete sehingga riwayat chat hilang dari daftar
+     * admin tanpa merusak data pesanan yang tertaut.
+     */
+    public function destroy(Conversation $conversation): JsonResponse
+    {
+        $id = $conversation->id;
+        $this->retire([$conversation]);
+
+        return response()->json([
+            'deleted' => true,
+            'id' => $id,
+            'notice' => 'Percakapan berhasil dihapus dan ditandai selesai.',
+        ]);
+    }
+
+    /**
+     * DELETE /api/conversations — hapus banyak percakapan sekaligus (checkbox).
+     */
+    public function destroyBulk(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'distinct', 'exists:conversations,id'],
+        ]);
+
+        $conversations = Conversation::whereIn('id', $validated['ids'])->get();
+        $jumlah = $conversations->count();
+
+        $this->retire($conversations);
+
+        return response()->json([
+            'deleted' => true,
+            'ids' => $conversations->pluck('id')->values()->all(),
+            'count' => $jumlah,
+            'notice' => "{$jumlah} percakapan berhasil dihapus dan ditandai selesai.",
+        ]);
+    }
+
+    /**
+     * Tandai percakapan selesai lalu soft-delete.
+     *
+     * @param  iterable<int, Conversation>  $conversations
+     */
+    private function retire(iterable $conversations): void
+    {
+        foreach ($conversations as $conversation) {
+            $conversation->forceFill([
+                'status' => Conversation::STATUS_CLOSED,
+                'closed_at' => now(),
+            ])->save();
+
+            $conversation->delete();
+        }
     }
 
     /**

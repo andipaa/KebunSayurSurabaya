@@ -19,6 +19,10 @@
                 <h1 class="mt-1 text-2xl font-extrabold tracking-tight text-brand-950">Detail Transaksi</h1>
             </div>
             <div class="flex items-center gap-2">
+                <a href="{{ route('orders.manage', ['q' => $pesanan->invoice_no]) }}"
+                   class="btn-ghost border border-brand-200 bg-white">
+                    Kelola Pesanan
+                </a>
                 <button type="button" onclick="window.print()" class="btn-ghost">Cetak Struk</button>
 
                 {{-- Tahap 1: Konfirmasi Pesanan --}}
@@ -30,30 +34,114 @@
                             <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2.2">
                                 <polyline points="20 6 9 17 4 12"></polyline>
                             </svg>
-                            <span>{{ $pesanan->shipping_type === 'pickup' ? 'Konfirmasi (Siap Diambil)' : 'Konfirmasi Pesanan' }}</span>
+                            <span>{{ $pesanan->isPickup() ? 'Konfirmasi & Mulai Disiapkan' : 'Konfirmasi Pesanan' }}</span>
                         </button>
                     </form>
-                {{-- Tahap 2: Pengiriman oleh Kurir (Khusus tipe kurir) --}}
-                @elseif ($pesanan->status === \App\Models\Order::STATUS_CONFIRMED && $pesanan->shipping_type === 'kurir')
-                    <form method="POST" action="{{ route('orders.ship', $pesanan) }}"
-                          onsubmit="return confirm('Kirim pesanan {{ $pesanan->invoice_no }} ke alamat pembeli via kurir?');">
-                        @csrf
-                        <button type="submit" class="btn-primary !bg-sky-600 hover:!bg-sky-700 flex items-center gap-1.5 shadow-xs">
-                            <span>🚚</span>
-                            <span>Kirim Pesanan (Kurir)</span>
-                        </button>
-                    </form>
+                {{-- Tahap 2: Siap Diproses — Kirim (kurir) atau Tandai Siap Diambil (pickup) --}}
+                @elseif ($pesanan->status === \App\Models\Order::STATUS_CONFIRMED)
+                    @if ($pesanan->isPickup())
+                        <form method="POST" action="{{ route('orders.ship', $pesanan) }}"
+                              onsubmit="return confirm('Tandai pesanan {{ $pesanan->invoice_no }} sudah ditimbang dan siap diambil di kebun?');">
+                            @csrf
+                            <button type="submit" class="btn-primary !bg-emerald-600 hover:!bg-emerald-700 flex items-center gap-1.5 shadow-xs">
+                                <span>🏪</span>
+                                <span>Tandai Siap Diambil</span>
+                            </button>
+                        </form>
+                    @else
+                        <form method="POST" action="{{ route('orders.ship', $pesanan) }}"
+                              onsubmit="return confirm('Kirim pesanan {{ $pesanan->invoice_no }} ke alamat pembeli via kurir?');">
+                            @csrf
+                            <button type="submit" class="btn-primary !bg-sky-600 hover:!bg-sky-700 flex items-center gap-1.5 shadow-xs">
+                                <span>🚚</span>
+                                <span>Kirim Pesanan (Kurir)</span>
+                            </button>
+                        </form>
+                    @endif
                 @endif
 
                 @unless ($pesanan->isCancelled())
-                    <form method="POST" action="{{ route('orders.cancel', $pesanan) }}"
-                          onsubmit="return confirm('Batalkan transaksi {{ $pesanan->invoice_no }}? Stok akan dikembalikan.');">
-                        @csrf
-                        <button type="submit"
+                    @if ($pesanan->phone)
+                        <a href="{{ app(\App\Services\WhatsApp\WhatsAppService::class)->waLink($pesanan) }}"
+                           target="_blank" rel="noopener noreferrer"
+                           class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-100">
+                            <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z" />
+                            </svg>
+                            <span>Kirim ke WA</span>
+                        </a>
+                    @endif
+
+                    <div x-data="{ batalOpen: false, alasan: '' }">
+                        <button type="button" @click="batalOpen = true"
                                 class="rounded-xl border border-danger/30 px-4 py-2.5 text-sm font-semibold text-danger hover:bg-rose-50">
                             Batalkan
                         </button>
-                    </form>
+
+                        {{-- Modal alasan pembatalan --}}
+                        <div x-show="batalOpen" x-cloak style="display: none;"
+                             class="fixed inset-0 z-50 flex items-center justify-center p-4 print:hidden"
+                             role="dialog" aria-modal="true" aria-label="Batalkan pesanan">
+                            <div class="absolute inset-0 bg-slate-900/50" @click="batalOpen = false"></div>
+
+                            <div class="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+                                <div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+                                    <div>
+                                        <h3 class="text-base font-extrabold text-slate-900">Batalkan Pesanan</h3>
+                                        <p class="mt-1 text-xs text-slate-500">
+                                            Stok akan dikembalikan dan percakapan pelanggan otomatis ditandai selesai.
+                                        </p>
+                                    </div>
+                                    <button type="button" @click="batalOpen = false"
+                                            class="grid size-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                                            aria-label="Tutup">
+                                        <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M18 6 6 18M6 6l12 12" />
+                                        </svg>
+                                    </button>
+                                </div>
+
+                                <form method="POST" action="{{ route('orders.cancel', $pesanan) }}" class="mt-4 space-y-4">
+                                    @csrf
+
+                                    <div class="space-y-2">
+                                        <p class="text-xs font-bold text-slate-700">Alasan cepat (opsional):</p>
+                                        <div class="flex flex-wrap gap-2">
+                                            @foreach (['Stok habis', 'Alamat di luar jangkauan', 'Pembayaran tidak diterima', 'Permintaan pelanggan'] as $pilihan)
+                                                <button type="button" @click="alasan = '{{ $pilihan }}'"
+                                                        :class="alasan === '{{ $pilihan }}' ? 'border-rose-400 bg-rose-50 text-rose-700' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'"
+                                                        class="rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors">
+                                                    {{ $pilihan }}
+                                                </button>
+                                            @endforeach
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label for="cancel_reason" class="block text-xs font-bold text-slate-700 mb-1.5">
+                                            Alasan pembatalan (opsional):
+                                        </label>
+                                        <textarea id="cancel_reason" name="cancel_reason" rows="2" x-model="alasan"
+                                                  maxlength="255"
+                                                  placeholder="mis. Stok habis setelah pengecekan fisik"
+                                                  class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-rose-400 focus:ring-2 focus:ring-rose-200 focus:outline-none"></textarea>
+                                        <p class="mt-1 text-[11px] text-slate-500">Alasan ini ikut dikirim ke pelanggan melalui chat.</p>
+                                    </div>
+
+                                    <div class="flex items-center justify-end gap-2 pt-1">
+                                        <button type="button" @click="batalOpen = false"
+                                                class="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+                                            Kembali
+                                        </button>
+                                        <button type="submit"
+                                                class="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-rose-700">
+                                            Ya, Batalkan Pesanan
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
                 @endunless
             </div>
         </div>
@@ -67,6 +155,9 @@
         @if ($pesanan->isCancelled())
             <div class="rounded-xl border border-danger/30 bg-rose-50 px-4 py-3 text-sm font-semibold text-danger print:hidden" role="alert">
                 Transaksi ini dibatalkan pada {{ $pesanan->cancelled_at?->format('d/m/Y H:i') }}. Stok sudah dikembalikan.
+                @if ($pesanan->cancel_reason)
+                    <span class="mt-1 block text-xs font-medium text-rose-700">Alasan: {{ $pesanan->cancel_reason }}</span>
+                @endif
             </div>
         @endif
 
@@ -82,10 +173,10 @@
                 </span>
             </div>
 
-            @if ($pesanan->shipping_type === 'pickup')
-                {{-- Alur 3 Tahap untuk Pickup / Ambil Sendiri di Kebun --}}
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-                    {{-- Step 1 --}}
+            @if ($pesanan->isPickup())
+                {{-- Alur 4 Tahap untuk Ambil Sendiri di Kebun --}}
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
+                    {{-- Step 1: Pesanan Masuk --}}
                     <div class="rounded-xl p-2.5 border {{ in_array($pesanan->status, [\App\Models\Order::STATUS_PENDING, \App\Models\Order::STATUS_AWAITING_PAYMENT], true) ? 'border-amber-400 bg-amber-50/80 font-bold text-amber-950' : 'border-brand-100 bg-brand-50/40 text-brand-900/60' }}">
                         <div class="flex items-center gap-1.5">
                             <span class="size-5 rounded-full grid place-items-center text-[10px] {{ in_array($pesanan->status, [\App\Models\Order::STATUS_PENDING, \App\Models\Order::STATUS_AWAITING_PAYMENT], true) ? 'bg-amber-600 text-white' : 'bg-brand-200 text-brand-800' }}">1</span>
@@ -94,19 +185,28 @@
                         <p class="mt-1 text-[10px] font-normal leading-tight">Cek stok fisik &amp; sesuaikan timbangan riil.</p>
                     </div>
 
-                    {{-- Step 2 --}}
+                    {{-- Step 2: Dikonfirmasi & Disiapkan --}}
                     <div class="rounded-xl p-2.5 border {{ $pesanan->status === \App\Models\Order::STATUS_CONFIRMED ? 'border-indigo-400 bg-indigo-50/80 font-bold text-indigo-950' : 'border-brand-100 bg-brand-50/40 text-brand-900/60' }}">
                         <div class="flex items-center gap-1.5">
                             <span class="size-5 rounded-full grid place-items-center text-[10px] {{ $pesanan->status === \App\Models\Order::STATUS_CONFIRMED ? 'bg-indigo-600 text-white' : 'bg-brand-200 text-brand-800' }}">2</span>
-                            <span>Siap Diambil di Kebun</span>
+                            <span>Dikonfirmasi (Disiapkan)</span>
                         </div>
-                        <p class="mt-1 text-[10px] font-normal leading-tight">Sayuran ditimbang &amp; disiapkan di meja kasir.</p>
+                        <p class="mt-1 text-[10px] font-normal leading-tight">Sayuran dipanen, ditimbang riil &amp; dipacking.</p>
                     </div>
 
-                    {{-- Step 3 --}}
+                    {{-- Step 3: Siap Diambil --}}
+                    <div class="rounded-xl p-2.5 border {{ $pesanan->status === \App\Models\Order::STATUS_SHIPPED ? 'border-emerald-400 bg-emerald-50/80 font-bold text-emerald-950' : 'border-brand-100 bg-brand-50/40 text-brand-900/60' }}">
+                        <div class="flex items-center gap-1.5">
+                            <span class="size-5 rounded-full grid place-items-center text-[10px] {{ $pesanan->status === \App\Models\Order::STATUS_SHIPPED ? 'bg-emerald-600 text-white' : 'bg-brand-200 text-brand-800' }}">3</span>
+                            <span>Siap Diambil</span>
+                        </div>
+                        <p class="mt-1 text-[10px] font-normal leading-tight">Silakan ambil di kebun pada jam operasional.</p>
+                    </div>
+
+                    {{-- Step 4: Selesai & Lunas --}}
                     <div class="rounded-xl p-2.5 border {{ $pesanan->status === \App\Models\Order::STATUS_PAID ? 'border-emerald-400 bg-emerald-50/80 font-bold text-emerald-950' : 'border-brand-100 bg-brand-50/40 text-brand-900/60' }}">
                         <div class="flex items-center gap-1.5">
-                            <span class="size-5 rounded-full grid place-items-center text-[10px] {{ $pesanan->status === \App\Models\Order::STATUS_PAID ? 'bg-emerald-600 text-white' : 'bg-brand-200 text-brand-800' }}">3</span>
+                            <span class="size-5 rounded-full grid place-items-center text-[10px] {{ $pesanan->status === \App\Models\Order::STATUS_PAID ? 'bg-emerald-600 text-white' : 'bg-brand-200 text-brand-800' }}">4</span>
                             <span>Selesai &amp; Lunas</span>
                         </div>
                         <p class="mt-1 text-[10px] font-normal leading-tight">Pembeli mengambil sayur &amp; bayar di kasir.</p>
@@ -363,7 +463,11 @@
                         </label>
                         <input type="file" name="payment_proof" accept="image/jpeg,image/png,image/webp"
                                class="block w-full text-xs text-brand-900 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-brand-100 file:text-brand-800 hover:file:bg-brand-200">
-                        <p class="mt-1 text-[10px] text-brand-900/60">Foto struk tanda terima COD atau tangkapan layar bukti transfer kurir.</p>
+                        <p class="mt-1 text-[10px] text-brand-900/60">
+                            {{ $pesanan->isPickup()
+                                ? 'Foto bukti pembayaran di kasir kebun (opsional).'
+                                : 'Foto struk tanda terima COD atau tangkapan layar bukti transfer kurir.' }}
+                        </p>
                     </div>
 
                     <div class="flex justify-between items-center pt-2 border-t border-brand-100">

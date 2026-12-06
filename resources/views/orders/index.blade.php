@@ -10,7 +10,13 @@
                 <h1 class="text-2xl font-extrabold tracking-tight text-brand-950">Daftar Pesanan</h1>
                 <p class="mt-1 text-sm text-brand-900/70">Semua transaksi kasir, lengkap dengan status dan rinciannya.</p>
             </div>
-            <a href="{{ route('pos.index') }}" class="btn-primary">Buka Kasir</a>
+            <div class="flex items-center gap-2">
+                <a href="{{ route('orders.manage') }}"
+                   class="btn-ghost border border-brand-200 bg-white !text-sm">
+                    Kelola Pesanan
+                </a>
+                <a href="{{ route('pos.index') }}" class="btn-primary">Buka Kasir</a>
+            </div>
         </div>
 
         <section class="grid gap-4 sm:grid-cols-4" aria-label="Ringkasan hari ini">
@@ -48,7 +54,7 @@
                         'semua' => 'Semua Status',
                         'menunggu_konfirmasi' => 'Menunggu Konfirmasi',
                         'dikonfirmasi' => 'Dikonfirmasi (Disiapkan)',
-                        'dikirim' => 'Sedang Dikirim',
+                        'dikirim' => 'Dikirim / Siap Diambil',
                         'dibayar' => 'Selesai & Lunas',
                         'dibatalkan' => 'Dibatalkan',
                     ] as $nilai => $label)
@@ -123,9 +129,9 @@
                                             Konfirmasi
                                         @elseif ($o->status === \App\Models\Order::STATUS_CONFIRMED)
                                             <span class="size-1.5 rounded-full bg-indigo-500"></span>
-                                            Kirim
+                                            {{ $o->isPickup() ? 'Siap Diambil' : 'Kirim' }}
                                         @elseif ($o->status === \App\Models\Order::STATUS_SHIPPED)
-                                            <span class="size-1.5 rounded-full bg-sky-500"></span>
+                                            <span class="size-1.5 rounded-full {{ $o->isPickup() ? 'bg-emerald-500' : 'bg-sky-500' }}"></span>
                                             Selesaikan
                                         @else
                                             Detail

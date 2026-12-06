@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\FileDownloadController;
 use App\Http\Controllers\IntentController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\OrderManageController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
@@ -88,6 +89,9 @@ Route::middleware(['auth', 'prevent-back'])->group(function () {
         Route::post('/kasir', [PosController::class, 'store'])->name('pos.store');
 
         Route::get('/kasir/pesanan', [OrderController::class, 'index'])->name('orders.index');
+        Route::get('/kasir/kelola-pesanan', [OrderManageController::class, 'index'])->name('orders.manage');
+        Route::delete('/kasir/kelola-pesanan', [OrderManageController::class, 'destroyBulk'])->name('orders.manage.destroy-bulk');
+        Route::patch('/kasir/kelola-pesanan/{order}', [OrderManageController::class, 'update'])->name('orders.manage.update');
         Route::get('/kasir/pesanan/{order}', [OrderController::class, 'show'])->name('orders.show');
         Route::patch('/kasir/pesanan/{order}/sesuaikan-timbangan', [OrderController::class, 'adjustWeights'])->name('orders.adjustWeights');
         Route::post('/kasir/pesanan/{order}/konfirmasi', [OrderController::class, 'confirm'])->name('orders.confirm');

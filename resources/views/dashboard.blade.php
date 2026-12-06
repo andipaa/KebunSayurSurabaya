@@ -38,6 +38,29 @@
                         </span>
                     </div>
 
+                    {{-- Toolbar pilih & hapus banyak --}}
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-brand-100 bg-brand-50/40 px-4 py-2">
+                        <label class="inline-flex cursor-pointer items-center gap-2 text-[11px] font-semibold text-brand-900/80">
+                            <input type="checkbox"
+                                   class="size-4 cursor-pointer rounded border-brand-300 text-brand-700 focus:ring-brand-500"
+                                   :checked="allVisibleSelected"
+                                   :disabled="visible.length === 0"
+                                   @change="toggleSelectAll($event.target.checked)">
+                            <span>Pilih semua</span>
+                            <span x-show="selected.length > 0" x-cloak class="font-bold text-brand-800" x-text="`(${selected.length} dipilih)`"></span>
+                        </label>
+
+                        <button type="button" @click="deleteSelected()"
+                                x-show="selected.length > 0" x-cloak
+                                :disabled="deleting"
+                                class="inline-flex items-center gap-1.5 rounded-lg border border-danger/30 bg-white px-2.5 py-1.5 text-[11px] font-bold text-danger transition-colors hover:bg-danger/10 disabled:opacity-50">
+                            <svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /><path d="M10 11v6" /><path d="M14 11v6" />
+                            </svg>
+                            <span x-text="deleting ? 'Menghapus…' : `Hapus Terpilih (${selected.length})`"></span>
+                        </button>
+                    </div>
+
                     <div class="grid lg:grid-cols-[minmax(0,260px)_1fr]">
                         {{-- Daftar percakapan --}}
                         <ul class="divide-y divide-brand-100 border-b border-brand-100 lg:border-b-0 lg:border-r" aria-label="Daftar percakapan">
@@ -67,39 +90,48 @@
                             <template x-if="!loading && visible.length > 0">
                                 <li>
                                     <template x-for="c in visible" :key="c.id">
-                                        <button type="button" @click="select(c.id)"
-                                                :class="activeId === c.id ? 'bg-brand-50' : 'hover:bg-brand-50/60'"
-                                                class="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors duration-150">
-                                            <span class="grid size-9 shrink-0 place-items-center rounded-full bg-brand-100 text-sm font-bold text-brand-950"
-                                                  x-text="(c.customer.name || 'P').charAt(0)"></span>
-                                            <span class="min-w-0 flex-1">
-                                                <span class="flex items-center justify-between gap-2">
-                                                    <span class="truncate text-sm font-semibold text-brand-950" x-text="c.customer.name"></span>
-                                                    <span class="shrink-0 text-[11px] text-brand-900/60" x-text="c.time"></span>
-                                                </span>
-                                                <span class="mt-0.5 block truncate text-xs text-brand-900/70" x-text="c.last_intent || '—'"></span>
-                                                <span class="mt-1.5 inline-flex flex-wrap items-center gap-1.5">
-                                                    <span class="chip !py-0.5 !text-[11px] inline-flex items-center gap-1">
-                                                        <svg x-show="c.status === 'bot'" viewBox="0 0 24 24" class="size-3" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                                            <rect x="3.5" y="7" width="17" height="12" rx="3.5" /><path d="M12 7V3.5" />
-                                                        </svg>
-                                                        <svg x-show="c.status === 'menunggu_admin'" viewBox="0 0 24 24" class="size-3 text-warning" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                                            <path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8" /><path d="M13.7 21a2 2 0 0 1-3.4 0" />
-                                                        </svg>
-                                                        <svg x-show="c.status === 'ditangani'" viewBox="0 0 24 24" class="size-3 text-brand-700" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" />
-                                                        </svg>
-                                                        <svg x-show="c.status === 'selesai'" viewBox="0 0 24 24" class="size-3 text-success" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                                            <path d="m5 13 4 4L19 7" />
-                                                        </svg>
-                                                        <span x-text="c.status_label"></span>
+                                        <div class="flex items-start gap-2 py-3 pl-3 pr-4 transition-colors duration-150"
+                                             :class="activeId === c.id ? 'bg-brand-50' : 'hover:bg-brand-50/60'">
+                                            <label class="mt-2 grid size-5 shrink-0 cursor-pointer place-items-center" @click.stop>
+                                                <input type="checkbox"
+                                                       class="size-4 cursor-pointer rounded border-brand-300 text-brand-700 focus:ring-brand-500"
+                                                       :checked="selected.includes(c.id)"
+                                                       @change="toggleSelect(c.id)"
+                                                       :aria-label="'Pilih percakapan ' + (c.customer.name || 'pelanggan')">
+                                            </label>
+                                            <button type="button" @click="select(c.id)"
+                                                    class="flex w-full min-w-0 items-start gap-3 text-left">
+                                                <span class="grid size-9 shrink-0 place-items-center rounded-full bg-brand-100 text-sm font-bold text-brand-950"
+                                                      x-text="(c.customer.name || 'P').charAt(0)"></span>
+                                                <span class="min-w-0 flex-1">
+                                                    <span class="flex items-center justify-between gap-2">
+                                                        <span class="truncate text-sm font-semibold text-brand-950" x-text="c.customer.name"></span>
+                                                        <span class="shrink-0 text-[11px] text-brand-900/60" x-text="c.time"></span>
                                                     </span>
-                                                    <span x-show="c.last_confidence !== null" class="text-[11px] font-semibold"
-                                                          :class="isLow(c.last_confidence) ? 'text-warning' : 'text-success'"
-                                                          x-text="'conf ' + (c.last_confidence ?? 0).toFixed(2)"></span>
+                                                    <span class="mt-0.5 block truncate text-xs text-brand-900/70" x-text="c.last_intent || '—'"></span>
+                                                    <span class="mt-1.5 inline-flex flex-wrap items-center gap-1.5">
+                                                        <span class="chip !py-0.5 !text-[11px] inline-flex items-center gap-1">
+                                                            <svg x-show="c.status === 'bot'" viewBox="0 0 24 24" class="size-3" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                <rect x="3.5" y="7" width="17" height="12" rx="3.5" /><path d="M12 7V3.5" />
+                                                            </svg>
+                                                            <svg x-show="c.status === 'menunggu_admin'" viewBox="0 0 24 24" class="size-3 text-warning" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                <path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8" /><path d="M13.7 21a2 2 0 0 1-3.4 0" />
+                                                            </svg>
+                                                            <svg x-show="c.status === 'ditangani'" viewBox="0 0 24 24" class="size-3 text-brand-700" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" />
+                                                            </svg>
+                                                            <svg x-show="c.status === 'selesai'" viewBox="0 0 24 24" class="size-3 text-success" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                                <path d="m5 13 4 4L19 7" />
+                                                            </svg>
+                                                            <span x-text="c.status_label"></span>
+                                                        </span>
+                                                        <span x-show="c.last_confidence !== null" class="text-[11px] font-semibold"
+                                                              :class="isLow(c.last_confidence) ? 'text-warning' : 'text-success'"
+                                                              x-text="'conf ' + (c.last_confidence ?? 0).toFixed(2)"></span>
+                                                    </span>
                                                 </span>
-                                            </span>
-                                        </button>
+                                            </button>
+                                        </div>
                                     </template>
                                 </li>
                             </template>
@@ -357,6 +389,15 @@
                                                     x-cloak
                                                     class="w-full rounded-xl border border-brand-200 px-3 py-2.5 text-sm font-semibold text-brand-900 transition-colors duration-150 hover:bg-brand-50">
                                                 Tandai Selesai
+                                            </button>
+
+                                            {{-- Hapus permanen: riwayat chat dibersihkan, data pesanan tetap aman. --}}
+                                            <button type="button" @click="deleteConversation()"
+                                                    class="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-danger/30 px-3 py-2.5 text-sm font-semibold text-danger transition-colors duration-150 hover:bg-danger/10">
+                                                <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                    <path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /><path d="M10 11v6" /><path d="M14 11v6" />
+                                                </svg>
+                                                Hapus Percakapan
                                             </button>
                                         </div>
                                         <p class="text-[11px] leading-relaxed text-brand-900/60">

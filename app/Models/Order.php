@@ -46,6 +46,7 @@ class Order extends Model
         'status',
         'note',
         'cancelled_at',
+        'cancel_reason',
     ];
 
     protected function casts(): array
@@ -91,6 +92,14 @@ class Order extends Model
         return $this->status === self::STATUS_CANCELLED;
     }
 
+    /**
+     * Apakah pesanan diambil sendiri di kebun (bukan diantar kurir).
+     */
+    public function isPickup(): bool
+    {
+        return $this->shipping_type === 'pickup';
+    }
+
     public function paymentLabel(): string
     {
         return match ($this->payment_method) {
@@ -104,16 +113,13 @@ class Order extends Model
 
     public function statusLabel(): string
     {
-        if ($this->status === self::STATUS_CONFIRMED && $this->shipping_type === 'pickup') {
-            return 'Siap Diambil di Kebun';
-        }
-
         return match ($this->status) {
             self::STATUS_PAID => 'Selesai & Lunas',
             self::STATUS_CANCELLED => 'Dibatalkan',
             self::STATUS_PENDING => 'Menunggu Konfirmasi',
             self::STATUS_CONFIRMED => 'Dikonfirmasi (Disiapkan)',
-            self::STATUS_SHIPPED => 'Sedang Dikirim',
+            // Tahap 3 berbeda sesuai metode pemenuhan pesanan.
+            self::STATUS_SHIPPED => $this->isPickup() ? 'Siap Diambil di Kebun' : 'Sedang Dikirim',
             self::STATUS_AWAITING_PAYMENT => 'Menunggu Pembayaran',
             default => ucfirst((string) $this->status),
         };
@@ -125,7 +131,9 @@ class Order extends Model
             self::STATUS_PAID => 'bg-emerald-100 text-emerald-800 border-emerald-200',
             self::STATUS_PENDING => 'bg-amber-100 text-amber-800 border-amber-200',
             self::STATUS_CONFIRMED => 'bg-indigo-100 text-indigo-800 border-indigo-200',
-            self::STATUS_SHIPPED => 'bg-sky-100 text-sky-800 border-sky-200',
+            self::STATUS_SHIPPED => $this->isPickup()
+                ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                : 'bg-sky-100 text-sky-800 border-sky-200',
             self::STATUS_AWAITING_PAYMENT => 'bg-amber-100 text-amber-800 border-amber-200',
             self::STATUS_CANCELLED => 'bg-rose-100 text-rose-800 border-rose-200',
             default => 'bg-brand-100 text-brand-800 border-brand-200',

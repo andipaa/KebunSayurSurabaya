@@ -7,6 +7,7 @@ use App\Http\Resources\ConversationResource;
 use App\Http\Resources\MessageResource;
 use App\Models\Customer;
 use App\Services\Chatbot\ChatService;
+use App\Services\WhatsApp\WhatsAppService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -115,6 +116,7 @@ class ChatController extends Controller
             return response()->json([
                 'success' => true,
                 'order' => $result['order'],
+                'wa_link' => app(WhatsAppService::class)->waLink($result['order']),
                 'conversation' => new ConversationResource($result['conversation']),
                 'reply' => new MessageResource($result['bot_message']),
             ]);

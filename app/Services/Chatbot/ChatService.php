@@ -471,6 +471,7 @@ class ChatService
                 'shipping_address' => $data['shipping_address'],
                 'payment_method' => $data['payment_method'],
                 'status' => $initialStatus,
+                'wa_link' => app(\App\Services\WhatsApp\WhatsAppService::class)->waLink($order),
             ];
 
             $botBody = $shippingType === 'pickup'
