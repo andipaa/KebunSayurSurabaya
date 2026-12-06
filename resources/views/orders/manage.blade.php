@@ -129,7 +129,9 @@
                                 @focusin="if ($event.target.type !== 'checkbox') editing = true"
                                 @focusout="if (!$el.contains($event.relatedTarget)) editing = false"
                                 @keydown.enter="onRowEnter($event)"
-                                :class="editing ? 'ks-row-active' : (dirty ? 'ks-row-dirty bg-amber-50/70' : 'bg-white')"
+                                :class="editing
+                                    ? 'ks-row-active ' + (status === 'dibatalkan' ? 'bg-rose-100/70' : '')
+                                    : (dirty ? 'ks-row-dirty bg-amber-50/70' : (status === 'dibatalkan' ? 'bg-rose-100/70' : 'bg-white'))"
                                 class="align-top transition-colors duration-200">
                                 {{-- Pilih --}}
                                 <td class="px-3 py-2.5">
